@@ -7,8 +7,8 @@ use TaxApiJlcpcb\Core\Reorder\BoardSpecs;
 use TaxApiJlcpcb\Core\Reorder\RevisionFields;
 
 /**
- * «Reorder at JLCPCB» on a board revision of the modeller (D-998): a button in the record view and a page with the
- * values to type into JLC's quote form. Reads only, through the modeller's abilities; ordering and paying stay by hand
+ * «Reorder at JLCPCB» on a board revision: a button on the revision's page in Fertigung (Stefan 01.12.: process buttons live in
+ * the Logistik module, not at the record in the model) and a page with the values to type into JLC's quote form. Reads only, through the modeller's abilities; ordering and paying stay by hand
  * (his word 2026-10-28: «dein 2. vorschalg hört sich gut an» — no ordering over the API).
  *
  * @see https://github.com/sfambach/wp-taxonomy-modeler/blob/main/docs/pakete/jlc/konzept.md
@@ -20,8 +20,8 @@ final class ReorderPage
 
     public static function boot(): void
     {
-        // The filter of the modeller 0.1.74 or later; an older one simply never asks.
-        add_filter('taxmod_record_actions', [self::class, 'action'], 10, 3);
+        // Fertigung's revision page asks here; without the manufacturing module nobody asks.
+        add_filter('taxmod_mf_revision_actions', [self::class, 'action'], 10, 2);
         add_action('admin_menu', [self::class, 'register'], 20);
         // D-1394: the roles this page needs, so the modeller can say which are not set on this site.
         add_filter('taxmod_roles', static function (array $roles): array {
@@ -55,15 +55,15 @@ final class ReorderPage
      * @param array<int, array<string, mixed>> $actions
      * @return array<int, array<string, mixed>>
      */
-    public static function action(array $actions, int $nodeId, int $recordId): array
+    public static function action(array $actions, int $revision): array
     {
-        if (! current_user_can(\Taxmod\WordPress\Rights::PURCHASE) || $nodeId !== self::fields()?->node) {
+        if (! current_user_can(\Taxmod\WordPress\Rights::PURCHASE) || self::fields() === null) {
             return $actions;
         }
 
         $actions[] = [
             'label' => __('Reorder at JLCPCB', 'taxapijlcpcb'),
-            'url'   => admin_url('admin.php?page=' . self::PAGE . '&record=' . $recordId),
+            'url'   => admin_url('admin.php?page=' . self::PAGE . '&record=' . $revision),
             'title' => __('Shows the board settings to type into the JLCPCB quote form', 'taxapijlcpcb'),
         ];
 
@@ -87,7 +87,9 @@ final class ReorderPage
             return '';
         }
 
-        $back = ListPage::back(add_query_arg(['page' => 'taxmod', 'taxmod_open_record' => (string) $recordId], admin_url('admin.php')), __('Back to the record', 'taxapijlcpcb'));
+        // D-1483: the revision's home is its page in Fertigung; the model's form only where no module claims it.
+        $home = apply_filters('taxmod_record_home', null, $recordId, (int) self::fields()?->node);
+        $back = ListPage::back(is_string($home) && $home !== '' ? $home : add_query_arg(['page' => 'taxmod', 'taxmod_open_record' => (string) $recordId], admin_url('admin.php')), __('Back to the revision', 'taxapijlcpcb'));
 
         try {
             $specs = self::specs($recordId);
