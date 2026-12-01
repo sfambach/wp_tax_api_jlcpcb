@@ -31,7 +31,7 @@ foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__ . 
 }
 $pruefe($old === 0, "no old right left in src ($old)");
 $pruefe((new ReflectionClassConstant(Plugin::class, 'CAPABILITY'))->getValue() === Rights::CONFIGURE, 'setting the connection up asks configure');
-$pruefe(str_contains((string) file_get_contents(__DIR__ . '/../../src/WordPress/ReorderPage.php'), 'Rights::PURCHASE'), 'reordering at JLCPCB asks purchase');
+$pruefe(\TaxApiJlcpcb\WordPress\ReorderPage::PURCHASE_RIGHT === 'taxmod_purchase' && substr_count((string) file_get_contents(__DIR__ . '/../../src/WordPress/ReorderPage.php'), 'self::PURCHASE_RIGHT') >= 3, 'reordering at JLCPCB asks purchase, the right of the stock (D-1632)');
 
 echo $bad === 0 ? "\nAll green.\n" : "\n$bad failed.\n";
 exit($bad === 0 ? 0 : 1);

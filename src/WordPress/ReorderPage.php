@@ -16,6 +16,8 @@ use TaxApiJlcpcb\Core\Reorder\RevisionFields;
 final class ReorderPage
 {
     public const PAGE      = 'taxapijlcpcb-reorder';
+    /** «Einkauf», the right of the stock module (D-1632, before in the modeller's table); named as its filter names are. */
+    public const PURCHASE_RIGHT = 'taxmod_purchase';
     public const QUOTE_URL = 'https://cart.jlcpcb.com/quote';
 
     public static function boot(): void
@@ -57,7 +59,7 @@ final class ReorderPage
      */
     public static function action(array $actions, int $revision): array
     {
-        if (! current_user_can(\Taxmod\WordPress\Rights::PURCHASE) || self::fields() === null) {
+        if (! current_user_can(self::PURCHASE_RIGHT) || self::fields() === null) {
             return $actions;
         }
 
@@ -73,7 +75,7 @@ final class ReorderPage
     /** A page without a menu entry: it is reached from the button only. */
     public static function register(): void
     {
-        add_submenu_page('taxmod', __('Reorder at JLCPCB', 'taxapijlcpcb'), '', \Taxmod\WordPress\Rights::PURCHASE, self::PAGE, static function (): void {
+        add_submenu_page('taxmod', __('Reorder at JLCPCB', 'taxapijlcpcb'), '', self::PURCHASE_RIGHT, self::PAGE, static function (): void {
             print self::render(isset($_GET['record']) ? absint(wp_unslash((string) $_GET['record'])) : 0); // phpcs:ignore WordPress.Security -- read-only page, escaped in render()
         });
         // Removed only when the menu is drawn: WordPress checks access to a page against the submenu, so removing the entry
@@ -83,7 +85,7 @@ final class ReorderPage
 
     private static function render(int $recordId): string
     {
-        if (! current_user_can(\Taxmod\WordPress\Rights::PURCHASE)) {
+        if (! current_user_can(self::PURCHASE_RIGHT)) {
             return '';
         }
 
