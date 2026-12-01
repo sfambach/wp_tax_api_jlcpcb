@@ -19,7 +19,7 @@ use Taxmod\Core\Import\Mail\ShopMailParser;
  */
 final class Plugin
 {
-    public const VERSION    = '0.1.28';
+    public const VERSION    = '0.1.29';
     /** The connection is set up in the configuration (D-1585): the modeller's right «configure». */
     public const CAPABILITY = \Taxmod\WordPress\Rights::CONFIGURE;
     public const TAB        = 'jlcpcb';
@@ -136,7 +136,7 @@ final class Plugin
         }
 
         print '<div class="notice notice-warning"><p><strong>Taxmod JLCPCB:</strong> '
-            . esc_html__('needs the Taxonomy Modeller with configuration tabs (0.1.28 or later).', 'taxapijlcpcb') . '</p></div>';
+            . esc_html__('needs the Taxonomy Modeller with configuration tabs (0.1.27 or later).', 'taxapijlcpcb') . '</p></div>';
     }
 
     /**
