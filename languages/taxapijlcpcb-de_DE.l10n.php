@@ -10,7 +10,7 @@ return [
         'AccessKey'                                                                      => 'AccessKey',
         'All fields JLC sent (without address)'                                          => 'Alle Felder, die JLC geschickt hat (ohne Adresse)',
         'App ID'                                                                         => 'App-ID',
-        'Back to the record'                                                             => 'Zurück zum Satz',
+        'Back to the revision'                                                           => 'Zurück zur Revision',
         'Click «List orders of the last 365 days» to see the order numbers of the last year, and «Details» for the amounts of one order.' => '«Bestellungen der letzten 365 Tage auflisten» klicken, um die Bestellnummern des letzten Jahres zu sehen, und «Details» für die Beträge einer Bestellung.',
         'Click «Test connection». It reads one public component and changes nothing.'    => '«Verbindung testen» klicken. Es liest ein öffentliches Bauteil und ändert nichts.',
         'Connection failed:'                                                             => 'Verbindung fehlgeschlagen:',
