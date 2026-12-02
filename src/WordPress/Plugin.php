@@ -33,7 +33,7 @@ final class Plugin
      */
     private static function modellerFits(): bool
     {
-        return class_exists(\Taxmod\WordPress\Plugin::class, false) && version_compare(\Taxmod\WordPress\Plugin::VERSION, '0.2.237', '>=');
+        return class_exists(\Taxmod\WordPress\Plugin::class, false) && version_compare(\Taxmod\WordPress\Plugin::VERSION, '0.2.295', '>=');
     }
 
     public static function boot(): void

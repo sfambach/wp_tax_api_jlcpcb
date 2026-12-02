@@ -140,7 +140,7 @@ final class ReorderPage
         }
 
         $fields = self::fields() ?? throw new \RuntimeException(__('The Taxonomy Modeller does not know where board revisions are kept — update it or set the roles.', 'taxapijlcpcb'));
-        $door   = new \Taxmod\WordPress\ModelDoor();
+        $door   = \Taxmod\WordPress\ModelDoor::shared();
         $values = self::read(static fn (): array => $door->records($fields->node))[$recordId] ?? null;
 
         if ($values === null) {
