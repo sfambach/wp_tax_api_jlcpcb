@@ -114,7 +114,7 @@ final class SettingsScreen
             /* translators: %s: date */
             __('Listed %s:', 'taxapijlcpcb'),
             (string) ($last['at'] ?? '')
-        )) . '</p><table class="widefat striped" style="max-width:40em"><thead><tr><th>'
+        )) . '</p><table class="widefat striped taxmod-max-40em"><thead><tr><th>'
             . esc_html__('Order number', 'taxapijlcpcb') . '</th><th>' . esc_html__('Orders by type', 'taxapijlcpcb') . '</th><th></th></tr></thead><tbody>';
 
         foreach ($last['batches'] as $number => $types) {
@@ -160,7 +160,7 @@ final class SettingsScreen
             /* translators: %d: number of stencil orders */
             __('Plus %d stencil orders (not read yet).', 'taxapijlcpcb'),
             (int) $last['stencils']
-        )) : '') . '</p><table class="widefat striped" style="max-width:60em"><thead><tr><th>' . esc_html__('File', 'taxapijlcpcb')
+        )) : '') . '</p><table class="widefat striped taxmod-max-60em"><thead><tr><th>' . esc_html__('File', 'taxapijlcpcb')
             . '</th><th>' . esc_html__('Quantity', 'taxapijlcpcb') . '</th><th>' . esc_html__('Price', 'taxapijlcpcb')
             . '</th><th>' . esc_html__('Status', 'taxapijlcpcb') . '</th></tr></thead><tbody>';
 
@@ -174,7 +174,7 @@ final class SettingsScreen
         $fields = is_array($last['money'] ?? null) ? $last['money'] : [];
 
         if ($fields !== []) {
-            $html .= '<details><summary>' . esc_html__('All fields JLC sent (without address)', 'taxapijlcpcb') . '</summary><table class="widefat striped" style="max-width:60em"><tbody>';
+            $html .= '<details><summary>' . esc_html__('All fields JLC sent (without address)', 'taxapijlcpcb') . '</summary><table class="widefat striped taxmod-max-60em"><tbody>';
 
             foreach ($fields as $path => $value) {
                 $html .= '<tr><td><code>' . esc_html((string) $path) . '</code></td><td>' . esc_html((string) $value) . '</td></tr>';
