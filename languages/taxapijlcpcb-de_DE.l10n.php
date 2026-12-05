@@ -6,6 +6,8 @@ return [
     'language'           => 'de_DE',
     'plural-forms'       => 'nplurals=2; plural=(n != 1);',
     'messages'           => [
+        'JLCPCB order details' => 'JLCPCB-Bestelldetails',
+        'Reads the amounts of JLCPCB orders (W… numbers, up to 40) from the JLC API, as the «Details» probe of the JLCPCB tab does: per board order the file, count, fee and status; shipping, customs, total and every money or count field JLC sends, in USD. Writes nothing; the address is never read out. An order the API does not know answers its error.' => 'Liest die Beträge von JLCPCB-Bestellungen (W…-Nummern, bis 40) aus der JLC-API, wie die Probe «Details» im Reiter JLCPCB: je Platinenauftrag Datei, Anzahl, Preis und Status; Versand, Zoll, Gesamt und alle Betrags- und Mengenfelder, die JLC schickt, in USD. Schreibt nichts; die Adresse wird nie ausgelesen. Eine Bestellung, die die API nicht kennt, antwortet mit ihrem Fehler.',
         '%1$d orders found in the last %2$d days.'                                       => '%1$d Bestellungen in den letzten %2$d Tagen gefunden.',
         'AccessKey'                                                                      => 'AccessKey',
         'All fields JLC sent (without address)'                                          => 'Alle Felder, die JLC geschickt hat (ohne Adresse)',

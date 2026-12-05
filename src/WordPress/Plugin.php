@@ -95,6 +95,8 @@ final class Plugin
         // ⚠️ *D-1006: JLCPCB's mails are read here, not in Taxmod Mail, which only fetches them (needs modeller 0.1.81).*
         add_filter('taxmail_parsers', static fn (array $parsers): array => ($reader = self::mailReader()) === null ? $parsers : [...$parsers, $reader]);
         add_action('admin_notices', $plugin->noticeWithoutTabs(...));
+        // Stefan 05.12.2026: the amounts of JLCPCB orders over MCP, read only (backfill of old purchases).
+        add_action('wp_abilities_api_init', static fn () => (new OrderDetailsAbility())->register());
         ReorderPage::boot();
     }
 

@@ -76,7 +76,7 @@ final class JlcpcbSource implements FetchingSource, EnrichingSource
         }
     }
 
-    private static function client(): ?JlcClient
+    public static function client(): ?JlcClient
     {
         $credentials = (new StoredCredentials())->credentials();
 
