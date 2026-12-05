@@ -20,7 +20,7 @@ use Taxmod\Core\Import\Mail\ShopMailParser;
  */
 final class Plugin
 {
-    public const VERSION    = '0.1.33';
+    public const VERSION    = '0.1.34';
     /** The connection is set up in the configuration (D-1585): the modeller's right «configure». */
     public const CAPABILITY = \Taxmod\WordPress\Rights::CONFIGURE;
     public const TAB        = 'jlcpcb';
@@ -77,7 +77,7 @@ final class Plugin
             add_action('admin_post_taxapijlcpcb_list', ListPage::acting($plugin->handleList(...), self::settingsUrl()));
             add_action('admin_post_taxapijlcpcb_detail', ListPage::acting($plugin->handleDetail(...), self::settingsUrl()));
             // D-1027 E6: LCSC's offer for a C-number from JLC's parts data, beside those of the other suppliers.
-            add_filter('taxmod_supplier_offers', [self::class, 'offers'], 10, 3);
+            add_filter('taxmod_supplier_offers', [self::class, 'offers'], 10, 2);
         });
 
         // The inbox of the modeller 0.1.35 or later; without it the module only tests and lists. Checked when the filter
@@ -110,7 +110,7 @@ final class Plugin
      * @param array<string, mixed> $offers `list` of offers plus optional `errors` (merchant => text)
      * @return array<string, mixed>
      */
-    public static function offers(mixed $offers, string $query, int $quantity = 1): array
+    public static function offers(mixed $offers, string $query): array
     {
         $offers      = is_array($offers) ? $offers : [];
         $code        = ComponentOffers::code($query);
@@ -134,7 +134,7 @@ final class Plugin
             }
         }
 
-        $offers['list'] = [...(array) ($offers['list'] ?? []), ...ComponentOffers::offers($data, max(1, $quantity))];
+        $offers['list'] = [...(array) ($offers['list'] ?? []), ...ComponentOffers::offers($data)];
 
         return $offers;
     }
