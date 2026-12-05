@@ -27,19 +27,18 @@ final class ComponentOffersTest extends TestCase
             'stockCount'       => 31000000,
             'componentPrices'  => [['startNumber' => 1, 'endNumber' => 99, 'productPrice' => 0.0011], ['startNumber' => 100, 'endNumber' => 999, 'productPrice' => '0.0007']],
         ]]];
-        $offers = ComponentOffers::offers($data, 200);
+        $offers = ComponentOffers::offers($data);
 
-        self::assertSame(['LCSC', 'C25804', 'UNI-ROYAL(Uniroyal Elec)', '0603WAF1002T5E', 31000000, '0.0007', 'USD'], [$offers[0]['merchant'], $offers[0]['number'], $offers[0]['maker'], $offers[0]['maker_number'], $offers[0]['stock'], $offers[0]['price'], $offers[0]['currency']]);
+        self::assertSame(['LCSC', 'C25804', 'UNI-ROYAL(Uniroyal Elec)', '0603WAF1002T5E', 31000000, [[1, '0.0011'], [100, '0.0007']], 'USD'], [$offers[0]['merchant'], $offers[0]['number'], $offers[0]['maker'], $offers[0]['maker_number'], $offers[0]['stock'], $offers[0]['breaks'], $offers[0]['currency']]);
         self::assertSame('https://www.lcsc.com/product-detail/C25804.html', $offers[0]['url']);
-        self::assertSame('0.0011', ComponentOffers::offers($data, 1)[0]['price']);
     }
 
     public function testOtherSpellingsAndNoPrices(): void
     {
-        $offers = ComponentOffers::offers([['componentCode' => 'c1', 'componentModel' => 'X', 'stock' => '5', 'prices' => [['qFrom' => 10, 'price' => 2]]]], 1);
+        $offers = ComponentOffers::offers([['componentCode' => 'c1', 'componentModel' => 'X', 'stock' => '5', 'prices' => [['qFrom' => 10, 'price' => 2]]]]);
 
-        self::assertSame(['C1', 'X', 5, '2', 'USD'], [$offers[0]['number'], $offers[0]['maker_number'], $offers[0]['stock'], $offers[0]['price'], $offers[0]['currency']]);
-        self::assertSame([null, ''], [ComponentOffers::offers(['componentCode' => 'C2'], 1)[0]['price'], ComponentOffers::offers(['componentCode' => 'C2'], 1)[0]['currency']]);
-        self::assertSame([], ComponentOffers::offers(null, 1));
+        self::assertSame(['C1', 'X', 5, [[10, '2']], 'USD'], [$offers[0]['number'], $offers[0]['maker_number'], $offers[0]['stock'], $offers[0]['breaks'], $offers[0]['currency']]);
+        self::assertSame([[], ''], [ComponentOffers::offers(['componentCode' => 'C2'])[0]['breaks'], ComponentOffers::offers(['componentCode' => 'C2'])[0]['currency']]);
+        self::assertSame([], ComponentOffers::offers(null));
     }
 }

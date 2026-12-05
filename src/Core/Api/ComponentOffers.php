@@ -8,7 +8,7 @@ namespace TaxApiJlcpcb\Core\Api;
  * into the offers of the purchasing page of Taxmod Stock (filter `taxmod_supplier_offers`, D-1027 E6).
  *
  * Only a C-number is looked up — the Open API has no keyword search. The field names of the answer are not documented
- * where we can read them; the reader takes the usual spellings and leaves the price empty when it finds none (2026-12-05,
+ * where we can read them; the reader takes the usual spellings and leaves the breaks empty when it finds none (2026-12-05,
  * first live answer still to be seen). JLC answers in US dollars.
  *
  * ```mermaid
@@ -43,9 +43,9 @@ final class ComponentOffers
 
     /**
      * @param mixed $data the `data` member of the answer
-     * @return list<array{merchant: string, number: string, maker: string, maker_number: string, description: string, stock: int, price: string|null, currency: string, min: int, mult: int, url: string}>
+     * @return list<array{merchant: string, number: string, maker: string, maker_number: string, description: string, stock: int, breaks: list<array{0: int, 1: string}>, currency: string, min: int, mult: int, url: string}>
      */
-    public static function offers(mixed $data, int $quantity): array
+    public static function offers(mixed $data): array
     {
         if (is_array($data) && isset($data['componentDetailResponseVOList']) && is_array($data['componentDetailResponseVOList'])) {
             $data = $data['componentDetailResponseVOList'];
@@ -68,7 +68,7 @@ final class ComponentOffers
                 'maker_number' => self::first($part, self::NUMBER),
                 'description'  => self::first($part, self::TEXT),
                 'stock'        => (int) self::first($part, self::STOCK),
-                'price'        => self::pick($breaks, $quantity),
+                'breaks'       => $breaks,
                 'currency'     => $breaks === [] ? '' : 'USD',
                 'min'          => max(1, (int) (self::first($part, ['minPurchaseNum', 'minBuyNumber', 'minOrderQty']) ?: 1)),
                 'mult'         => 1,
@@ -104,26 +104,6 @@ final class ComponentOffers
         return [];
     }
 
-    /** @param list<array{0: int, 1: string}> $breaks */
-    private static function pick(array $breaks, int $quantity): ?string
-    {
-        $reached = null;
-        $lowest  = null;
-
-        foreach ($breaks as $break) {
-            if ($break[0] <= $quantity && ($reached === null || $break[0] >= $reached[0])) {
-                $reached = $break;
-            }
-
-            if ($lowest === null || $break[0] < $lowest[0]) {
-                $lowest = $break;
-            }
-        }
-
-        $chosen = $reached ?? $lowest;
-
-        return $chosen === null ? null : rtrim(rtrim(number_format((float) $chosen[1], 6, '.', ''), '0'), '.');
-    }
 
     /**
      * @param array<string, mixed> $row
