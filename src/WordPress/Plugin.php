@@ -3,6 +3,7 @@
 namespace TaxApiJlcpcb\WordPress;
 
 use Taxmod\WordPress\Admin\ListPage;
+use TaxApiJlcpcb\Core\Api\ComponentOffers;
 use TaxApiJlcpcb\Core\Api\ConnectionTest;
 use TaxApiJlcpcb\Core\Api\JlcApiException;
 use TaxApiJlcpcb\Core\Api\JlcClient;
@@ -75,6 +76,8 @@ final class Plugin
 
             add_action('admin_post_taxapijlcpcb_list', ListPage::acting($plugin->handleList(...), self::settingsUrl()));
             add_action('admin_post_taxapijlcpcb_detail', ListPage::acting($plugin->handleDetail(...), self::settingsUrl()));
+            // D-1027 E6: LCSC's offer for a C-number from JLC's parts data, beside those of the other suppliers.
+            add_filter('taxmod_supplier_offers', [self::class, 'offers'], 10, 3);
         });
 
         // The inbox of the modeller 0.1.35 or later; without it the module only tests and lists. Checked when the filter
@@ -96,6 +99,42 @@ final class Plugin
         add_filter('taxmail_parsers', static fn (array $parsers): array => ($reader = self::mailReader()) === null ? $parsers : [...$parsers, $reader]);
         add_action('admin_notices', $plugin->noticeWithoutTabs(...));
         ReorderPage::boot();
+    }
+
+    /**
+     * LCSC's offer for a C-number in the query (JLC and LCSC share the part codes), kept for an hour; without keys or a
+     * C-number there is none, on a refusal the reason goes along under `errors`.
+     *
+     * @param array<string, mixed> $offers `list` of offers plus optional `errors` (merchant => text)
+     * @return array<string, mixed>
+     */
+    public static function offers(mixed $offers, string $query, int $quantity = 1): array
+    {
+        $offers      = is_array($offers) ? $offers : [];
+        $code        = ComponentOffers::code($query);
+        $credentials = $code === null ? null : (new StoredCredentials())->credentials();
+
+        if ($code === null || $credentials === null) {
+            return $offers;
+        }
+
+        $cache = 'taxjlc_c_' . md5($code);
+        $data  = get_transient($cache);
+
+        if ($data === false) {
+            try {
+                $data = (new JlcClient(ApiTransport::make(), $credentials, ConstantCredentials::baseUrl() ?? JlcClient::BASE_URL))->post(ComponentOffers::PATH, ComponentOffers::payload($code));
+                set_transient($cache, $data ?? [], HOUR_IN_SECONDS);
+            } catch (JlcApiException $e) {
+                $offers['errors'][ComponentOffers::MERCHANT] = $e->getMessage();
+
+                return $offers;
+            }
+        }
+
+        $offers['list'] = [...(array) ($offers['list'] ?? []), ...ComponentOffers::offers($data, max(1, $quantity))];
+
+        return $offers;
     }
 
     /** The reader of JLCPCB's mails, once; null while the modeller lacks the mail contract (before 0.1.81). */
