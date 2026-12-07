@@ -116,7 +116,16 @@ final class Plugin
         $code        = ComponentOffers::code($query);
         $credentials = $code === null ? null : (new StoredCredentials())->credentials();
 
-        if ($code === null || $credentials === null) {
+        // Stefan 07.12. «da kommt aber nichts»: LCSC says why it was not asked, instead of an empty page.
+        if ($code === null) {
+            $offers['notes'][ComponentOffers::MERCHANT] = __('searches only LCSC numbers (C…); enter the LCSC number as the material\'s source', 'taxapijlcpcb');
+
+            return $offers;
+        }
+
+        if ($credentials === null) {
+            $offers['notes'][ComponentOffers::MERCHANT] = __('not asked — no JLCPCB API access stored', 'taxapijlcpcb');
+
             return $offers;
         }
 
