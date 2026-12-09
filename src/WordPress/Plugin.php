@@ -20,7 +20,7 @@ use Taxmod\Core\Import\Mail\ShopMailParser;
  */
 final class Plugin
 {
-    public const VERSION    = '0.1.36';
+    public const VERSION    = '0.1.37';
     /** The connection is set up in the configuration (D-1585): the modeller's right «configure». */
     public const CAPABILITY = \Taxmod\WordPress\Rights::CONFIGURE;
     public const TAB        = 'jlcpcb';
@@ -216,7 +216,8 @@ final class Plugin
 
     public static function settingsUrl(): string
     {
-        return admin_url('admin.php?page=taxmod-settings&tab=' . self::TAB);
+        // D-1741 (09.12.2026): the tab stands where the logistics puts it (Logistik › Einstellungen › Module).
+        return (method_exists(\Taxmod\WordPress\Admin\SettingsScreen::class, 'tabUrl') ? \Taxmod\WordPress\Admin\SettingsScreen::tabUrl(self::TAB) : admin_url('admin.php?page=taxmod-settings&tab=' . self::TAB));
     }
 
     /** Days the probe list looks back. */
