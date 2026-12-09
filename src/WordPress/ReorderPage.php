@@ -89,9 +89,9 @@ final class ReorderPage
             return '';
         }
 
-        // D-1483: the revision's home is its page in Fertigung; the model's form only where no module claims it.
+        // D-1483: the revision's home is its page in Fertigung; where no module claims it, its Logistik page «Datensatz» (D-1666, Design-Crawl 09.12.).
         $home = apply_filters('taxmod_record_home', null, $recordId, (int) self::fields()?->node);
-        $back = ListPage::back(is_string($home) && $home !== '' ? $home : add_query_arg(['page' => 'taxmod', 'taxmod_open_record' => (string) $recordId], admin_url('admin.php')), __('Back to the revision', 'taxapijlcpcb'));
+        $back = ListPage::back(is_string($home) && $home !== '' ? $home : add_query_arg(['page' => 'taxmod-lager-datensatz', 'taxmod_open_record' => (string) $recordId], admin_url('admin.php')), __('Back to the revision', 'taxapijlcpcb'));
 
         try {
             $specs = self::specs($recordId);
