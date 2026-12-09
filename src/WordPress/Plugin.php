@@ -216,7 +216,8 @@ final class Plugin
 
     public static function settingsUrl(): string
     {
-        return admin_url('admin.php?page=taxmod-settings&tab=' . self::TAB);
+        // D-NEU (09.12.2026): the tab stands where the logistics puts it (Logistik › Einstellungen › Module).
+        return (method_exists(\Taxmod\WordPress\Admin\SettingsScreen::class, 'tabUrl') ? \Taxmod\WordPress\Admin\SettingsScreen::tabUrl(self::TAB) : admin_url('admin.php?page=taxmod-settings&tab=' . self::TAB));
     }
 
     /** Days the probe list looks back. */
