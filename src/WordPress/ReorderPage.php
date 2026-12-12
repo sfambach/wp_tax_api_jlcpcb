@@ -2,7 +2,7 @@
 
 namespace TaxApiJlcpcb\WordPress;
 
-use Taxmod\WordPress\Admin\Bar;
+use Taxmod\WordPress\Admin\Screen;
 use Taxmod\WordPress\Admin\Table;
 use Taxmod\WordPress\Admin\ListPage;
 use TaxApiJlcpcb\Core\Reorder\BoardSpecs;
@@ -93,12 +93,12 @@ final class ReorderPage
 
         // D-1483: the revision's home is its page in Fertigung; where no module claims it, its Logistik page «Datensatz» (D-1666, Design-Crawl 09.12.).
         $home = apply_filters('taxmod_record_home', null, $recordId, (int) self::fields()?->node);
-        $back = ListPage::back(is_string($home) && $home !== '' ? $home : add_query_arg(['page' => 'taxmod-lager-datensatz', 'taxmod_open_record' => (string) $recordId], admin_url('admin.php')), __('Back to the revision', 'taxapijlcpcb'));
+        $back = is_string($home) && $home !== '' ? $home : add_query_arg(['page' => 'taxmod-lager-datensatz', 'taxmod_open_record' => (string) $recordId], admin_url('admin.php'));
 
         try {
             $specs = self::specs($recordId);
         } catch (\RuntimeException $failure) {
-            return self::framed($back . '<div class="notice notice-error inline"><p>' . esc_html($failure->getMessage()) . '</p></div>');
+            return self::framed($back, '', '', '<div class="notice notice-error inline"><p>' . esc_html($failure->getMessage()) . '</p></div>');
         }
 
         $rows = [
@@ -110,29 +110,35 @@ final class ReorderPage
             __('Inner copper (oz)', 'taxapijlcpcb')  => $specs->innerCopperOz,
         ];
 
-        $html = $back . '<h2>' . esc_html($specs->name) . '</h2>';
-
-        if ($specs->isEmpty()) {
-            $html .= '<div class="notice notice-warning inline"><p>' . esc_html__('This revision holds no manufacturing settings yet. Fill them in the record first.', 'taxapijlcpcb') . '</p></div>';
-        }
-
         $facts = [];
 
         foreach ($rows as $label => $value) {
             $facts[] = [esc_html($label), $value === null ? '<span class="description">—</span>' : '<code>' . esc_html($value) . '</code>'];
         }
 
-        // D-1308: the act in the toolbar above, D-1409: the facts in the shared read-only table.
-        return self::framed($html
-            . Bar::buttons([ListPage::button(__('Open the JLCPCB quote form', 'taxapijlcpcb'), self::QUOTE_URL, true, attributes: ['target' => '_blank', 'rel' => 'noopener noreferrer'])])
-            . Table::plain([], $facts)
-            . '<p>' . esc_html__('Upload the Gerber file in the quote form, type in these values, then order and pay at JLCPCB as usual. Nothing is ordered from here.', 'taxapijlcpcb') . '</p>');
+        // D-1308: the act in the bar beside «Zurück», D-1409: the facts in the shared read-only table.
+        return self::framed(
+            $back,
+            $specs->name,
+            $specs->isEmpty() ? '<div class="notice notice-warning inline"><p>' . esc_html__('This revision holds no manufacturing settings yet. Fill them in the record first.', 'taxapijlcpcb') . '</p></div>' : '',
+            Table::plain([], $facts)
+                . '<p>' . esc_html__('Upload the Gerber file in the quote form, type in these values, then order and pay at JLCPCB as usual. Nothing is ordered from here.', 'taxapijlcpcb') . '</p>',
+            ListPage::button(__('Open the JLCPCB quote form', 'taxapijlcpcb'), self::QUOTE_URL, true, attributes: ['target' => '_blank', 'rel' => 'noopener noreferrer'])
+        );
     }
 
-    /** D-1373, G16: the page in the shared template. */
-    private static function framed(string $body): string
+    /** D-1373, G16, D-1665: the page kind «Satz» — head «Reorder at JLCPCB – board», the way back first in the bar. */
+    private static function framed(string $back, string $name, string $summary, string $details, string $bar = ''): string
     {
-        return ListPage::page(__('Reorder at JLCPCB', 'taxapijlcpcb'), [], [['html' => $body]], Plugin::VERSION);
+        return Screen::record(__('Reorder at JLCPCB', 'taxapijlcpcb'), [
+            'kind'      => __('Reorder at JLCPCB', 'taxapijlcpcb'),
+            'name'      => $name,
+            'back'      => $back,
+            'backLabel' => __('Back to the revision', 'taxapijlcpcb'),
+            'summary'   => $summary,
+            'bar'       => $bar,
+            'details'   => $details,
+        ], Plugin::VERSION);
     }
 
     private static function specs(int $recordId): BoardSpecs
