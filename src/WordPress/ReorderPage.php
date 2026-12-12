@@ -27,6 +27,8 @@ final class ReorderPage
         // Fertigung's revision page asks here; without the manufacturing module nobody asks.
         add_filter('taxmod_mf_revision_actions', [self::class, 'action'], 10, 2);
         add_action('admin_menu', [self::class, 'register'], 20);
+        // D-1085, e2e 12.12.: the page opens inside the logistics frame (Fertigung), as Platinenmaterial erzeugen does; no menu line.
+        add_filter('taxmod_logistics_pages', [self::class, 'logisticsPage']);
         // D-1394: the roles this page needs, so the modeller can say which are not set on this site.
         add_filter('taxmod_roles', static function (array $roles): array {
             foreach (RevisionFields::ROLES as $group => $keys) {
@@ -67,11 +69,32 @@ final class ReorderPage
 
         $actions[] = [
             'label' => __('Reorder at JLCPCB', 'taxapijlcpcb'),
-            'url'   => admin_url('admin.php?page=' . self::PAGE . '&record=' . $revision),
+            'url'   => self::url($revision),
             'title' => __('Shows the board settings to type into the JLCPCB quote form', 'taxapijlcpcb'),
         ];
 
         return $actions;
+    }
+
+    /** The page of a revision: inside the logistics frame where the stock module draws it, else on its own. */
+    public static function url(int $revision): string
+    {
+        return class_exists(\TaxmodStock\WordPress\Admin\ModulePage::class)
+            ? add_query_arg(['page' => \TaxmodStock\WordPress\Admin\ModulePage::PAGE, 'module' => self::PAGE, 'record' => (string) $revision], admin_url('admin.php'))
+            : add_query_arg(['page' => self::PAGE, 'record' => (string) $revision], admin_url('admin.php'));
+    }
+
+    /**
+     * @param mixed $pages the logistics pages so far
+     * @return list<array<string, mixed>>
+     */
+    public static function logisticsPage(mixed $pages): array
+    {
+        $pages   = is_array($pages) ? array_values($pages) : [];
+        $pages[] = ['slug' => self::PAGE, 'label' => __('Reorder at JLCPCB', 'taxapijlcpcb'), 'area' => 'production', 'capability' => self::PURCHASE_RIGHT, 'hidden' => true,
+            'render' => static fn (): string => self::render(isset($_GET['record']) ? absint(wp_unslash((string) $_GET['record'])) : 0)]; // phpcs:ignore WordPress.Security -- read-only page, escaped in render()
+
+        return $pages;
     }
 
     /** A page without a menu entry: it is reached from the button only. */
