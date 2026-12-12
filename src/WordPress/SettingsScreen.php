@@ -4,6 +4,8 @@ namespace TaxApiJlcpcb\WordPress;
 
 use Taxmod\Core\Description\InputKind;
 use Taxmod\WordPress\Admin\ListPage;
+use Taxmod\WordPress\Admin\Table;
+use Taxmod\WordPress\Draw\GridMarkup;
 
 /**
  * The «JLCPCB» tab parts: the key fields (Access) and the probes (Settings). Returns their HTML (CD-8). The modeller
@@ -77,17 +79,21 @@ final class SettingsScreen
             $html .= '<div class="notice notice-warning inline"><p>' . esc_html__('The stored SecretKey no longer opens — the salts in wp-config.php changed. Enter it again.', 'taxapijlcpcb') . '</p></div>';
         }
 
-        return $html . '<table class="form-table" role="presentation"><tbody>'
-            . $this->inputRow('app_id', __('App ID', 'taxapijlcpcb'), 'text', $shown['app_id'], '')
-            . $this->inputRow('access_key', __('AccessKey', 'taxapijlcpcb'), 'text', $shown['access_key'], '')
-            . $this->inputRow('secret_key', __('SecretKey', 'taxapijlcpcb'), 'password', '', $shown['has_secret'] ? __('stored — leave empty to keep it', 'taxapijlcpcb') : '')
-            . '</tbody></table>';
+        return $html . ListPage::settings([
+            $this->inputRow('app_id', __('App ID', 'taxapijlcpcb'), 'text', $shown['app_id'], ''),
+            $this->inputRow('access_key', __('AccessKey', 'taxapijlcpcb'), 'text', $shown['access_key'], ''),
+            $this->inputRow('secret_key', __('SecretKey', 'taxapijlcpcb'), 'password', '', $shown['has_secret'] ? __('stored — leave empty to keep it', 'taxapijlcpcb') : ''),
+        ]);
     }
 
-    private function inputRow(string $name, string $label, string $type, string $value, string $placeholder): string
+    /** @return array{label: string, control: string, for: string} a row of {@see ListPage::settings()} */
+    private function inputRow(string $name, string $label, string $type, string $value, string $placeholder): array
     {
-        return '<tr><th scope="row"><label for="taxapijlcpcb-' . esc_attr($name) . '">' . esc_html($label) . '</label></th>'
-            . '<td>' . ListPage::field($type === 'password' ? InputKind::Secret : InputKind::Line, 'taxapijlcpcb_' . $name, $value, ['id' => 'taxapijlcpcb-' . $name, 'size' => 40, 'placeholder' => $placeholder]) . '</td></tr>';
+        return [
+            'label'   => $label,
+            'control' => ListPage::field($type === 'password' ? InputKind::Secret : InputKind::Line, 'taxapijlcpcb_' . $name, $value, ['id' => 'taxapijlcpcb-' . $name, 'size' => 40, 'placeholder' => $placeholder]),
+            'for'     => 'taxapijlcpcb-' . $name,
+        ];
     }
 
     /** Step 2: the probe list of order numbers, read-only. */
@@ -114,8 +120,8 @@ final class SettingsScreen
             /* translators: %s: date */
             __('Listed %s:', 'taxapijlcpcb'),
             (string) ($last['at'] ?? '')
-        )) . '</p><table class="widefat striped taxmod-max-40em"><thead><tr><th>'
-            . esc_html__('Order number', 'taxapijlcpcb') . '</th><th>' . esc_html__('Orders by type', 'taxapijlcpcb') . '</th><th></th></tr></thead><tbody>';
+        )) . '</p>';
+        $rows = [];
 
         foreach ($last['batches'] as $number => $types) {
             $parts = [];
@@ -126,11 +132,11 @@ final class SettingsScreen
 
             $action = 'taxapijlcpcb_detail_' . (string) $number;
             $url = wp_nonce_url(admin_url('admin-post.php?action=taxapijlcpcb_detail&batch=' . rawurlencode((string) $number)), $action);
-            $html .= '<tr><td><code>' . esc_html((string) $number) . '</code></td><td>' . esc_html(implode(', ', $parts))
-                . '</td><td><a href="' . esc_url($url) . '">' . esc_html__('Details', 'taxapijlcpcb') . '</a></td></tr>';
+            $rows[] = ['<code>' . esc_html((string) $number) . '</code>', esc_html(implode(', ', $parts)), '<a href="' . esc_url($url) . '">' . esc_html__('Details', 'taxapijlcpcb') . '</a>'];
         }
 
-        return $html . '</tbody></table>' . $this->detail() . $this->enrichError();
+        return $html . Table::plain([[__('Order number', 'taxapijlcpcb')], [__('Orders by type', 'taxapijlcpcb')], ['']], $rows, '', 'taxmod-max-40em')
+            . $this->detail() . $this->enrichError();
     }
 
     /** The last probed batch; the shipping address was never read. */
@@ -160,27 +166,25 @@ final class SettingsScreen
             /* translators: %d: number of stencil orders */
             __('Plus %d stencil orders (not read yet).', 'taxapijlcpcb'),
             (int) $last['stencils']
-        )) : '') . '</p><table class="widefat striped taxmod-max-60em"><thead><tr><th>' . esc_html__('File', 'taxapijlcpcb')
-            . '</th><th>' . esc_html__('Quantity', 'taxapijlcpcb') . '</th><th>' . esc_html__('Price', 'taxapijlcpcb')
-            . '</th><th>' . esc_html__('Status', 'taxapijlcpcb') . '</th></tr></thead><tbody>';
+        )) : '') . '</p>';
+        $rows = [];
 
         foreach ($last['items'] as $item) {
             $item = is_array($item) ? $item : [];
-            $html .= '<tr><td>' . esc_html((string) ($item['file'] ?? '')) . '</td><td>' . esc_html((string) ($item['count'] ?? ''))
-                . '</td><td>' . esc_html($money($item['price'] ?? null)) . '</td><td>' . esc_html(self::status($item['status'] ?? null)) . '</td></tr>';
+            $rows[] = [esc_html((string) ($item['file'] ?? '')), esc_html((string) ($item['count'] ?? '')), esc_html($money($item['price'] ?? null)), esc_html(self::status($item['status'] ?? null))];
         }
 
-        $html .= '</tbody></table>';
+        $html .= Table::plain([[__('File', 'taxapijlcpcb')], [__('Quantity', 'taxapijlcpcb'), GridMarkup::NUMBER], [__('Price', 'taxapijlcpcb'), GridMarkup::NUMBER], [__('Status', 'taxapijlcpcb')]], $rows, '', 'taxmod-max-60em');
         $fields = is_array($last['money'] ?? null) ? $last['money'] : [];
 
         if ($fields !== []) {
-            $html .= '<details><summary>' . esc_html__('All fields JLC sent (without address)', 'taxapijlcpcb') . '</summary><table class="widefat striped taxmod-max-60em"><tbody>';
+            $rows = [];
 
             foreach ($fields as $path => $value) {
-                $html .= '<tr><td><code>' . esc_html((string) $path) . '</code></td><td>' . esc_html((string) $value) . '</td></tr>';
+                $rows[] = ['<code>' . esc_html((string) $path) . '</code>', esc_html((string) $value)];
             }
 
-            $html .= '</tbody></table></details>';
+            $html .= '<details><summary>' . esc_html__('All fields JLC sent (without address)', 'taxapijlcpcb') . '</summary>' . Table::plain([], $rows, '', 'taxmod-max-60em') . '</details>';
         }
 
         return $html;

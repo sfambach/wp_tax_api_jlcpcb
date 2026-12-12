@@ -32,7 +32,7 @@ final class Plugin
      * The oldest modeller this release stands on (U3, W1-07): the gate asks it and the notice names it, so the two cannot drift.
      * A plain string — read before the modeller is loaded, it must name none of its classes (outage of 26.11.2026).
      */
-    public const MIN_MODELLER = '0.2.295';
+    public const MIN_MODELLER = '0.2.320';
 
     /**
      * Whether the modeller is MIN_MODELLER or later (D-1409, D-1415; ListPage::button/money, D-1500) — asked by version, not by loading its classes: method_exists() on
