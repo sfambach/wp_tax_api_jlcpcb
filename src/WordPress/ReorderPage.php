@@ -121,7 +121,7 @@ final class ReorderPage
         try {
             $specs = self::specs($recordId);
         } catch (\RuntimeException $failure) {
-            return self::framed($back, '', '', '<div class="notice notice-error inline"><p>' . esc_html($failure->getMessage()) . '</p></div>');
+            return self::framed($recordId, $back, '', '', '<div class="notice notice-error inline"><p>' . esc_html($failure->getMessage()) . '</p></div>');
         }
 
         $rows = [
@@ -141,6 +141,7 @@ final class ReorderPage
 
         // D-1308: the act in the bar beside «Zurück», D-1409: the facts in the shared read-only table.
         return self::framed(
+            $recordId,
             $back,
             $specs->name,
             $specs->isEmpty() ? '<div class="notice notice-warning inline"><p>' . esc_html__('This revision holds no manufacturing settings yet. Fill them in the record first.', 'taxapijlcpcb') . '</p></div>' : '',
@@ -151,13 +152,15 @@ final class ReorderPage
     }
 
     /** D-1373, G16, D-1665: the page kind «Satz» — head «Reorder at JLCPCB – board», the way back first in the bar. */
-    private static function framed(string $back, string $name, string $summary, string $details, string $bar = ''): string
+    private static function framed(int $revision, string $back, string $name, string $summary, string $details, string $bar = ''): string
     {
         return Screen::record(__('Reorder at JLCPCB', 'taxapijlcpcb'), [
             'kind'      => __('Reorder at JLCPCB', 'taxapijlcpcb'),
             'name'      => $name,
             'back'      => $back,
             'backLabel' => __('Back to the revision', 'taxapijlcpcb'),
+            // Stefan 2026-12-18: the head every record page has — the revision's number, path, fields and board pictures.
+            'head'      => ['record' => $revision],
             'summary'   => $summary,
             'bar'       => $bar,
             'details'   => $details,
