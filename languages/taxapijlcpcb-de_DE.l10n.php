@@ -6,6 +6,8 @@ return [
     'language'           => 'de_DE',
     'plural-forms'       => 'nplurals=2; plural=(n != 1);',
     'messages'           => [
+        // Stefan 18.12.: the record head of the reorder page.
+        'No. %d' => 'Nr. %d',
         'searches only LCSC numbers (C…); enter the LCSC number as the material\'s source' => 'sucht nur LCSC-Nummern (C…); LCSC-Nummer als Bezugsquelle am Material eintragen',
         'not asked — no JLCPCB API access stored' => 'nicht gefragt – kein JLCPCB-API-Zugang hinterlegt',
         'JLCPCB order details' => 'JLCPCB-Bestelldetails',

@@ -3,7 +3,6 @@
 namespace TaxApiJlcpcb\WordPress;
 
 use Taxmod\WordPress\Admin\Screen;
-use Taxmod\WordPress\Admin\Table;
 use Taxmod\WordPress\Admin\ListPage;
 use TaxApiJlcpcb\Core\Reorder\BoardSpecs;
 use TaxApiJlcpcb\Core\Reorder\RevisionFields;
@@ -121,7 +120,7 @@ final class ReorderPage
         try {
             $specs = self::specs($recordId);
         } catch (\RuntimeException $failure) {
-            return self::framed($back, '', '', '<div class="notice notice-error inline"><p>' . esc_html($failure->getMessage()) . '</p></div>');
+            return self::framed($back, '', [], '', '<div class="notice notice-error inline"><p>' . esc_html($failure->getMessage()) . '</p></div>');
         }
 
         $rows = [
@@ -136,28 +135,30 @@ final class ReorderPage
         $facts = [];
 
         foreach ($rows as $label => $value) {
-            $facts[] = [esc_html($label), $value === null ? '<span class="description">—</span>' : '<code>' . esc_html($value) . '</code>'];
+            $facts[] = [$label, $value === null ? '—' : '<code>' . esc_html($value) . '</code>'];
         }
 
-        // D-1308: the act in the bar beside «Zurück», D-1409: the facts in the shared read-only table.
+        // D-1308: the act in the bar beside «Zurück»; Stefan 2026-12-18: the board's settings are the facts of the record head.
         return self::framed(
             $back,
             $specs->name,
+            ['line' => esc_html(sprintf(/* translators: %d: record id */ __('No. %d', 'taxapijlcpcb'), $recordId)), 'facts' => $facts, 'picturesOf' => [$recordId]],
             $specs->isEmpty() ? '<div class="notice notice-warning inline"><p>' . esc_html__('This revision holds no manufacturing settings yet. Fill them in the record first.', 'taxapijlcpcb') . '</p></div>' : '',
-            Table::plain([], $facts)
-                . '<p>' . esc_html__('Upload the Gerber file in the quote form, type in these values, then order and pay at JLCPCB as usual. Nothing is ordered from here.', 'taxapijlcpcb') . '</p>',
+            '<p>' . esc_html__('Upload the Gerber file in the quote form, type in these values, then order and pay at JLCPCB as usual. Nothing is ordered from here.', 'taxapijlcpcb') . '</p>',
             ListPage::button(__('Open the JLCPCB quote form', 'taxapijlcpcb'), self::QUOTE_URL, true, attributes: ['target' => '_blank', 'rel' => 'noopener noreferrer'])
         );
     }
 
     /** D-1373, G16, D-1665: the page kind «Satz» — head «Reorder at JLCPCB – board», the way back first in the bar. */
-    private static function framed(string $back, string $name, string $summary, string $details, string $bar = ''): string
+    /** @param array<string, mixed> $head the modeller's record head (Stefan 2026-12-18) */
+    private static function framed(string $back, string $name, array $head, string $summary, string $details, string $bar = ''): string
     {
         return Screen::record(__('Reorder at JLCPCB', 'taxapijlcpcb'), [
             'kind'      => __('Reorder at JLCPCB', 'taxapijlcpcb'),
             'name'      => $name,
             'back'      => $back,
             'backLabel' => __('Back to the revision', 'taxapijlcpcb'),
+            'head'      => $head,
             'summary'   => $summary,
             'bar'       => $bar,
             'details'   => $details,
