@@ -36,7 +36,7 @@ final class OrderFeedTest extends TestCase
         self::assertCount(3, $transport->sent);
         self::assertStringContainsString('"createTimeStart":"2025-10-21 20:00:00"', $transport->sent[0]->body);
         self::assertSame($now->format(DATE_ATOM), $batch->cursor);
-        self::assertCount(1, $batch->proposals);
+        self::assertCount(2, $batch->proposals, 'the batch, and the question its board awaiting confirmation raises');
 
         $proposal = $batch->proposals[0]->proposal;
         self::assertSame(['JLCPCB', 'W2026092101021667', ProposalKind::Ordered, '2026-09-20', 'USD', 'jlcpcb', 'W2026092101021667'],
@@ -47,6 +47,21 @@ final class OrderFeedTest extends TestCase
         self::assertStringStartsWith('Leiterplatte ', $proposal->lines[0]->title);
         self::assertNotNull($proposal->lines[0]->unitPrice);
         self::assertSame('Y3423', $proposal->lines[0]->articleNumber);
+    }
+
+    public function testABoardAwaitingConfirmationRaisesOneQuestionAndLaterRunsLookBackAMonth(): void
+    {
+        $detail = new HttpResponse(200, (string) file_get_contents(__DIR__ . '/fixtures/order-detail-v2.json'));
+        $transport = new ScriptedTransport([self::list('W2026092101021667'), self::list(), $detail]);
+        $client = new JlcClient($transport, new Credentials('A', 'K', 'S'), 'https://open.example', static fn (): int => 1);
+        $now = new DateTimeImmutable('2026-10-21 12:00', new DateTimeZone('UTC'));
+
+        $batch = (new OrderFeed(new BatchList($client), new OrderDetailQuery($client), new DateTimeZone('Europe/Berlin')))->run('2026-10-21T06:00:00+00:00', $now);
+
+        self::assertStringContainsString('"createTimeStart":"2026-09-21 20:00:00"', $transport->sent[0]->body, 'Stefan 2026-12-23: JLC asks days after the order');
+        $question = $batch->proposals[1]->proposal;
+        self::assertSame(['JLCPCB', 'W2026092101021667', ProposalKind::Other, 'jlcpcb', 'W2026092101021667#confirmation', []],
+            [$question->platform, $question->orderNumber, $question->kind, $question->source, $question->externalId, $question->lines]);
     }
 
     public function testBoardTitleReadsLikeTheMailImport(): void

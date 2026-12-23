@@ -26,6 +26,14 @@ final class OrderFeed
     public const SOURCE    = 'jlcpcb';
     public const DAYS_BACK = 365;
     private const OVERLAP  = '-1 day';
+    /**
+     * How far back each run looks again for an order JLC is asking about: «Awaiting Confirmation» comes during the review, days
+     * after the batch was created, when the run that brought it has passed. Stefan 2026-12-23: «ob man das vielleicht über die API
+     * erfahren kann».
+     */
+    public const QUESTION_DAYS = 30;
+    /** External id suffix of the question a batch's status raises: one per batch, so the inbox brings it once. */
+    public const QUESTION_SUFFIX = '#confirmation';
 
     public function __construct(
         private readonly BatchList $batches,
@@ -37,7 +45,7 @@ final class OrderFeed
     public function run(?string $cursor, DateTimeImmutable $now): FetchBatch
     {
         $oldest = $now->modify('-' . self::DAYS_BACK . ' days');
-        $from = $cursor === null ? $oldest : max($oldest, (new DateTimeImmutable($cursor))->modify(self::OVERLAP));
+        $from = $cursor === null ? $oldest : min(max($oldest, (new DateTimeImmutable($cursor))->modify(self::OVERLAP)), $now->modify('-' . self::QUESTION_DAYS . ' days'));
         $numbers = [];
 
         foreach ([BatchList::PCB, BatchList::STENCIL] as $type) {
@@ -49,10 +57,17 @@ final class OrderFeed
         $proposals = [];
 
         foreach (array_keys($numbers) as $number) {
-            $proposal = self::proposal($this->details->batch((string) $number), $this->zone);
+            $details = $this->details->batch((string) $number);
+            $proposal = self::proposal($details, $this->zone);
 
             if ($proposal !== null) {
                 $proposals[] = $proposal;
+            }
+
+            $question = self::question($details);
+
+            if ($question !== null) {
+                $proposals[] = $question;
             }
         }
 
@@ -99,6 +114,28 @@ final class OrderFeed
             'shipping' => $details->shippingMethod,
             'customs'  => self::money($details->customsDuty),
         ]);
+    }
+
+    /**
+     * A batch with a board «Awaiting Confirmation» (status 2): JLC asks him something, often with an extra payment. It becomes a
+     * question of the order (kind «other»), which the inbox keeps open and the cockpit shows until he discards it (F32, D-1815).
+     */
+    public static function question(OrderDetails $details): ?IncomingProposal
+    {
+        $asking = array_values(array_filter($details->items, static fn (OrderItem $item): bool => $item->awaitsConfirmation()));
+
+        if ($asking === []) {
+            return null;
+        }
+
+        return new IncomingProposal(new OrderProposal(
+            self::PLATFORM,
+            $details->batchNumber,
+            ProposalKind::Other,
+            counterparty: 'JLCPCB',
+            source: self::SOURCE,
+            externalId: $details->batchNumber . self::QUESTION_SUFFIX,
+        ), ['awaiting_confirmation' => array_map(static fn (OrderItem $item): string => $item->gerberName, $asking)]);
     }
 
     private static function money(?float $amount, int $decimals = 2): ?string
