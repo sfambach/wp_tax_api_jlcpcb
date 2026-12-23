@@ -10,7 +10,9 @@ use Taxmod\Core\Import\ProposalLine;
 
 /**
  * JLCPCB (reaches the mailbox forwarded): review mail «Order Review … Completed» (the boards of the order), shipping
- * mail «On Its Way» (boards with quantity, carrier, tracking number), «Ready to pick up» (tracking number).
+ * mail «On Its Way» (boards with quantity, carrier, tracking number), «Ready to pick up» (tracking number). «PCBA advanced
+ * option review finished» asks for a payment of the options quoted (their dollar sum), «… has been removed» says the
+ * order went on without them: both a question of the order (kind «other»), kept open in the inbox until he discards it.
  * No mail names prices. Moved here from Taxmod Mail (D-1006). Port of legacy/kaeufe-import/kaeufe_import/shops/jlcpcb.py.
  *
  * The item titles «Leiterplatte …» and «Bestückung (SMT-Auftrag …)» are data written into the model, in the
@@ -27,7 +29,7 @@ final class JlcpcbMailParser extends ShopMailParser
 
     public function __construct(string $version)
     {
-        parent::__construct('jlcpcb', 'JLCPCB', [ProposalKind::Ordered, ProposalKind::Shipped], [], $version);
+        parent::__construct('jlcpcb', 'JLCPCB', [ProposalKind::Ordered, ProposalKind::Shipped, ProposalKind::Other], [], $version);
     }
 
     public function recognises(MailMessage $mail): bool
@@ -106,7 +108,33 @@ final class JlcpcbMailParser extends ShopMailParser
             return new OrderProposal($this->shopName(), $number, ProposalKind::Shipped, counterparty: 'JLCPCB', trackingNumbers: $tracking);
         }
 
-        return new OrderProposal($this->shopName(), $number, ProposalKind::Other, counterparty: 'JLCPCB');
+        // Stefan 2026-12-23 (D-1815): JLC quoted an option («Bake Components No - $7.94»), to be paid within 96 hours.
+        if (str_contains($subject . ' ' . $text, 'advanced option review finished')) {
+            return new OrderProposal($this->shopName(), $number, ProposalKind::Other, $mail->date?->format('Y-m-d'), 'USD',
+                total: self::optionSum($lines), counterparty: 'JLCPCB');
+        }
+
+        return new OrderProposal($this->shopName(), $number, ProposalKind::Other, $mail->date?->format('Y-m-d'), counterparty: 'JLCPCB');
+    }
+
+    /**
+     * The dollar sum of the options quoted, one line each «Bake Components No - $7.94»; null without one.
+     *
+     * @param list<string> $lines
+     */
+    private static function optionSum(array $lines): ?string
+    {
+        $sum = 0.0;
+        $found = false;
+
+        foreach ($lines as $line) {
+            if (preg_match('/\s-\s\$\s?(\d+(?:\.\d+)?)\s*$/', $line, $match) === 1) {
+                $sum += (float) $match[1];
+                $found = true;
+            }
+        }
+
+        return $found ? rtrim(rtrim(number_format($sum, 2, '.', ''), '0'), '.') : null;
     }
 
     /**

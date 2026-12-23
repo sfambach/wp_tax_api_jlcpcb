@@ -34,6 +34,15 @@ final class JlcpcbMailParserTest extends TestCase
         self::assertSame(['1234567890'], $shipped['tracking']);
     }
 
+    public function testAQuotedAdvancedOptionIsAQuestionWithItsDollarsAlsoForwarded(): void
+    {
+        $asked = self::read('j3');
+        $removed = self::read('j4');
+
+        self::assertSame(['W2026010100000001', 'other', '7.94', 'USD', []], [$asked['order_number'], $asked['kind'], $asked['total'], $asked['currency'], $asked['lines']], 'Stefan 2026-12-23');
+        self::assertSame(['W2026010100000001', 'other', null], [$removed['order_number'], $removed['kind'], $removed['total']]);
+    }
+
     public function testItNamesWhatItReads(): void
     {
         self::assertNotSame([], (new JlcpcbMailParser('1.2.3'))->kinds());

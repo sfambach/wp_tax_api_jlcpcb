@@ -36,4 +36,10 @@ final class OrderItem
     {
         return $this->status === 0;
     }
+
+    /** Status 2 «Awaiting Confirmation» (JLC's order query): JLC waits for his answer to a question about the board. */
+    public function awaitsConfirmation(): bool
+    {
+        return $this->status === 2;
+    }
 }
