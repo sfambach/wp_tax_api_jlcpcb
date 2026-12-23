@@ -6,6 +6,13 @@ return [
     'language'           => 'de_DE',
     'plural-forms'       => 'nplurals=2; plural=(n != 1);',
     'messages'           => [
+        'Prepare an order (preview, sends nothing)' => 'Bestellung vorbereiten (Vorschau, sendet nichts)',
+        'Still missing for an order: %s' => 'Für eine Bestellung fehlt noch: %s',
+        'Width (mm)' => 'Breite (mm)',
+        'Length (mm)' => 'Länge (mm)',
+        'Quantity' => 'Stückzahl',
+        'Show the order' => 'Bestellung zeigen',
+        'Getting a price and ordering over the API follow once JLCPCB\'s documents for the Gerber upload and the quote are here. An order will only ever be placed by your own click with a confirmation.' => 'Preis holen und Bestellen über die API folgen, sobald die JLCPCB-Unterlagen zu Gerber-Upload und Angebot vorliegen. Bestellt wird nur durch deinen eigenen Klick mit Rückfrage.',
         'searches only LCSC numbers (C…); enter the LCSC number as the material\'s source' => 'sucht nur LCSC-Nummern (C…); LCSC-Nummer als Bezugsquelle am Material eintragen',
         'not asked — no JLCPCB API access stored' => 'nicht gefragt – kein JLCPCB-API-Zugang hinterlegt',
         'JLCPCB order details' => 'JLCPCB-Bestelldetails',
