@@ -99,7 +99,7 @@ final class SettingsScreen
     /** Step 2: the probe list of order numbers, read-only. */
     private function orders(bool $ready): string
     {
-        $html = '<h2>' . esc_html__('Orders (probe, nothing is written)', 'taxapijlcpcb') . '</h2>';
+        $html = \Taxmod\WordPress\Admin\Screen::title(__('Orders (probe, nothing is written)', 'taxapijlcpcb'));
 
         if ($ready) {
             $url = wp_nonce_url(admin_url('admin-post.php?action=taxapijlcpcb_list'), 'taxapijlcpcb_list');
