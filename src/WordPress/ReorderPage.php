@@ -5,6 +5,7 @@ namespace TaxApiJlcpcb\WordPress;
 use Taxmod\WordPress\Admin\Screen;
 use Taxmod\WordPress\Admin\Table;
 use Taxmod\WordPress\Admin\ListPage;
+use TaxApiJlcpcb\Core\Order\PcbParam;
 use TaxApiJlcpcb\Core\Reorder\BoardSpecs;
 use TaxApiJlcpcb\Core\Reorder\RevisionFields;
 
@@ -146,9 +147,46 @@ final class ReorderPage
             $specs->name,
             $specs->isEmpty() ? '<div class="notice notice-warning inline"><p>' . esc_html__('This revision holds no manufacturing settings yet. Fill them in the record first.', 'taxapijlcpcb') . '</p></div>' : '',
             Table::plain([], $facts)
-                . '<p>' . esc_html__('Upload the Gerber file in the quote form, type in these values, then order and pay at JLCPCB as usual. Nothing is ordered from here.', 'taxapijlcpcb') . '</p>',
+                . '<p>' . esc_html__('Upload the Gerber file in the quote form, type in these values, then order and pay at JLCPCB as usual. Nothing is ordered from here.', 'taxapijlcpcb') . '</p>'
+                . self::prepared($recordId, $specs),
             ListPage::button(__('Open the JLCPCB quote form', 'taxapijlcpcb'), self::QUOTE_URL, true, attributes: ['target' => '_blank', 'rel' => 'noopener noreferrer'])
         );
+    }
+
+    /**
+     * 2.0 item 45 (provisional): «Bestellung vorbereiten» — the board as JLC's order API takes it, from the revision and the size and
+     * quantity typed here. A preview only: it sends nothing. Price and order follow once JLC's documents of upload and quote are here.
+     */
+    private static function prepared(int $recordId, BoardSpecs $specs): string
+    {
+        $width  = isset($_GET['jlc_width']) ? PcbParam::number(sanitize_text_field(wp_unslash((string) $_GET['jlc_width']))) : null; // phpcs:ignore WordPress.Security -- read-only preview
+        $length = isset($_GET['jlc_length']) ? PcbParam::number(sanitize_text_field(wp_unslash((string) $_GET['jlc_length']))) : null; // phpcs:ignore WordPress.Security -- read-only preview
+        $qty    = isset($_GET['jlc_qty']) ? absint(wp_unslash((string) $_GET['jlc_qty'])) : 5; // phpcs:ignore WordPress.Security -- read-only preview
+        $out    = PcbParam::from($specs, $width, $length, $qty);
+        $form   = 'taxapijlcpcb-prepare';
+        $keep   = class_exists(\TaxmodStock\WordPress\Admin\ModulePage::class) ? ['page' => \TaxmodStock\WordPress\Admin\ModulePage::PAGE, 'module' => self::PAGE] : ['page' => self::PAGE];
+        $hidden = '';
+
+        foreach ($keep + ['record' => (string) $recordId] as $name => $value) {
+            $hidden .= '<input type="hidden" name="' . esc_attr($name) . '" value="' . esc_attr($value) . '">';
+        }
+
+        $rows = [];
+
+        foreach ($out['param'] as $key => $value) {
+            $rows[] = ['<code>' . esc_html($key) . '</code>', esc_html(is_bool($value) ? ($value ? 'true' : 'false') : (is_array($value) ? (string) wp_json_encode($value) : (string) $value))];
+        }
+
+        $missing = $out['missing'] === [] ? '' : '<div class="notice notice-warning inline"><p>' . esc_html(sprintf(/* translators: %s: list of JLC parameter names */ __('Still missing for an order: %s', 'taxapijlcpcb'), implode(', ', $out['missing']))) . '</p></div>';
+
+        return '<h3>' . esc_html__('Prepare an order (preview, sends nothing)', 'taxapijlcpcb') . '</h3>'
+            . '<form method="get" id="' . esc_attr($form) . '" action="' . esc_url(admin_url('admin.php')) . '">' . $hidden . '</form>'
+            . '<p>' . ListPage::field(\Taxmod\Core\Description\InputKind::Decimal, 'jlc_width', $width === null ? '' : (string) $width, ['form' => $form, 'label' => __('Width (mm)', 'taxapijlcpcb')])
+            . ' ' . ListPage::field(\Taxmod\Core\Description\InputKind::Decimal, 'jlc_length', $length === null ? '' : (string) $length, ['form' => $form, 'label' => __('Length (mm)', 'taxapijlcpcb')])
+            . ' ' . ListPage::field(\Taxmod\Core\Description\InputKind::Number, 'jlc_qty', (string) $qty, ['form' => $form, 'min' => '1', 'label' => __('Quantity', 'taxapijlcpcb')])
+            . ' ' . ListPage::button(__('Show the order', 'taxapijlcpcb'), '', false, '', '', $form) . '</p>'
+            . $missing . Table::plain([], $rows)
+            . '<p class="description">' . esc_html__('Getting a price and ordering over the API follow once JLCPCB\'s documents for the Gerber upload and the quote are here. An order will only ever be placed by your own click with a confirmation.', 'taxapijlcpcb') . '</p>';
     }
 
     /** D-1373, G16, D-1665: the page kind «Satz» — head «Reorder at JLCPCB – board», the way back first in the bar. */

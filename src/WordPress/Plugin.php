@@ -20,7 +20,7 @@ use Taxmod\Core\Import\Mail\ShopMailParser;
  */
 final class Plugin
 {
-    public const VERSION    = '0.1.43';
+    public const VERSION    = '0.1.44';
     /** The connection is set up in the configuration (D-1585): the modeller's right «configure». */
     public const CAPABILITY = \Taxmod\WordPress\Rights::CONFIGURE;
     public const TAB        = 'jlcpcb';
@@ -75,8 +75,10 @@ final class Plugin
                 return;
             }
 
-            add_action('admin_post_taxapijlcpcb_list', ListPage::acting($plugin->handleList(...), self::settingsUrl()));
-            add_action('admin_post_taxapijlcpcb_detail', ListPage::acting($plugin->handleDetail(...), self::settingsUrl()));
+            // Stage 2.0 item N28: the way back is built when the act runs — settingsUrl() reads the translated tab table, which on
+            // plugins_loaded loaded the texts too early (admin-ajax, Slot 4 23.12.).
+            add_action('admin_post_taxapijlcpcb_list', static fn () => ListPage::acting($plugin->handleList(...), self::settingsUrl())());
+            add_action('admin_post_taxapijlcpcb_detail', static fn () => ListPage::acting($plugin->handleDetail(...), self::settingsUrl())());
             // D-1027 E6: LCSC's offer for a C-number from JLC's parts data, beside those of the other suppliers.
             add_filter('taxmod_supplier_offers', [self::class, 'offers'], 10, 2);
         });
