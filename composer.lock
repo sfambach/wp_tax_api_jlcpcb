@@ -1615,12 +1615,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/sfambach/wp-taxonomy-modeler.git",
-                "reference": "af6f40e3f9afa6405cfb52c034a5b90c4b250548"
+                "reference": "7d7d295d7037ef1174f5deed5d6a3d599c7ee0c1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sfambach/wp-taxonomy-modeler/zipball/af6f40e3f9afa6405cfb52c034a5b90c4b250548",
-                "reference": "af6f40e3f9afa6405cfb52c034a5b90c4b250548",
+                "url": "https://api.github.com/repos/sfambach/wp-taxonomy-modeler/zipball/7d7d295d7037ef1174f5deed5d6a3d599c7ee0c1",
+                "reference": "7d7d295d7037ef1174f5deed5d6a3d599c7ee0c1",
                 "shasum": ""
             },
             "require": {
