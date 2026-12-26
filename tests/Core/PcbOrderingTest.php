@@ -9,6 +9,7 @@ use TaxApiJlcpcb\Core\Api\JlcClient;
 use TaxApiJlcpcb\Core\Order\OrderConsent;
 use TaxApiJlcpcb\Core\Order\PcbOrdering;
 use TaxApiJlcpcb\Core\Order\PcbParam;
+use TaxApiJlcpcb\Core\Order\SerialQr;
 use TaxApiJlcpcb\Core\Reorder\BoardSpecs;
 use Taxmod\Core\Http\HttpResponse;
 
@@ -40,7 +41,7 @@ final class PcbOrderingTest extends TestCase
         self::assertSame('1', $out['param']['copperWeight']);
         self::assertSame('', $out['param']['insideCuprumThickness']);
         self::assertSame(1, $out['param']['markOnPcb']);
-        self::assertSame(4, PcbParam::from(self::specs(), 100.0, 80.0, 5, true)['param']['markOnPcb']);
+        self::assertSame(4, PcbParam::from(self::specs(), 100.0, 80.0, 5, new SerialQr('A-', '001'))['param']['markOnPcb']);
     }
 
     public function testWhatTheRevisionDoesNotSayIsNamedNotGuessed(): void
