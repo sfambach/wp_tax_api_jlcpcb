@@ -92,7 +92,7 @@ final class PcbParam
     /** «1,6 mm», «1.6», «2 oz» → the number; null when there is none. */
     public static function number(?string $text): ?float
     {
-        return $text !== null && preg_match('/\d+(?:[.,]\d+)?/', $text, $m) === 1 ? (float) str_replace(',', '.', $m[0]) : null;
+        return $text !== null && preg_match('/\d+(?:[.,]\d+)?/', $text, $m) === 1 ? (float) str_replace(',', '.', $m[0]) : null; // G21: JLCPCB text
     }
 
     public static function colour(?string $word): ?int
