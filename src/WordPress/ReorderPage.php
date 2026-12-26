@@ -6,6 +6,7 @@ use Taxmod\WordPress\Admin\Screen;
 use Taxmod\WordPress\Admin\Table;
 use Taxmod\WordPress\Admin\ListPage;
 use TaxApiJlcpcb\Core\Order\PcbParam;
+use TaxApiJlcpcb\Core\Order\SerialQr;
 use TaxApiJlcpcb\Core\Reorder\BoardSpecs;
 use TaxApiJlcpcb\Core\Reorder\RevisionFields;
 
@@ -162,7 +163,12 @@ final class ReorderPage
         $width  = isset($_GET['jlc_width']) ? PcbParam::number(sanitize_text_field(wp_unslash((string) $_GET['jlc_width']))) : null; // phpcs:ignore WordPress.Security -- read-only preview
         $length = isset($_GET['jlc_length']) ? PcbParam::number(sanitize_text_field(wp_unslash((string) $_GET['jlc_length']))) : null; // phpcs:ignore WordPress.Security -- read-only preview
         $qty    = isset($_GET['jlc_qty']) ? absint(wp_unslash((string) $_GET['jlc_qty'])) : 5; // phpcs:ignore WordPress.Security -- read-only preview
-        $out    = PcbParam::from($specs, $width, $length, $qty);
+        // B27 (Stefan 23.12.): serial numbers stay off unless ticked here; prefix and first number as JLC takes them.
+        $wanted = isset($_GET['jlc_serial']); // phpcs:ignore WordPress.Security -- read-only preview
+        $prefix = isset($_GET['jlc_serial_prefix']) ? sanitize_text_field(wp_unslash((string) $_GET['jlc_serial_prefix'])) : ''; // phpcs:ignore WordPress.Security -- read-only preview
+        $first  = isset($_GET['jlc_serial_first']) ? sanitize_text_field(wp_unslash((string) $_GET['jlc_serial_first'])) : '001'; // phpcs:ignore WordPress.Security -- read-only preview
+        $serial = $wanted ? new SerialQr($prefix, $first) : null;
+        $out    = PcbParam::from($specs, $width, $length, $qty, $serial);
         $form   = 'taxapijlcpcb-prepare';
         $keep   = class_exists(\TaxmodStock\WordPress\Admin\ModulePage::class) ? ['page' => \TaxmodStock\WordPress\Admin\ModulePage::PAGE, 'module' => self::PAGE] : ['page' => self::PAGE];
         $hidden = '';
@@ -185,8 +191,27 @@ final class ReorderPage
             . ' ' . ListPage::field(\Taxmod\Core\Description\InputKind::Decimal, 'jlc_length', $length === null ? '' : (string) $length, ['form' => $form, 'label' => __('Length (mm)', 'taxapijlcpcb')])
             . ' ' . ListPage::field(\Taxmod\Core\Description\InputKind::Number, 'jlc_qty', (string) $qty, ['form' => $form, 'min' => '1', 'label' => __('Quantity', 'taxapijlcpcb')])
             . ' ' . ListPage::button(__('Show the order', 'taxapijlcpcb'), '', false, '', '', $form) . '</p>'
+            . '<p><label>' . ListPage::field(\Taxmod\Core\Description\InputKind::Tick, 'jlc_serial', '1', ['form' => $form, 'checked' => $wanted]) . ' ' . esc_html__('Print a serial number (2D code) on each board', 'taxapijlcpcb') . '</label>'
+            . ' ' . ListPage::field(\Taxmod\Core\Description\InputKind::Line, 'jlc_serial_prefix', $prefix, ['form' => $form, 'size' => 19, 'label' => __('Prefix', 'taxapijlcpcb')])
+            . ' ' . ListPage::field(\Taxmod\Core\Description\InputKind::Line, 'jlc_serial_first', $first, ['form' => $form, 'size' => 6, 'label' => __('First number', 'taxapijlcpcb')]) . '</p>'
+            . self::serialPreview($serial, $qty)
             . $missing . Table::plain([], $rows)
             . '<p class="description">' . esc_html__('Getting a price and ordering over the API follow once JLCPCB\'s documents for the Gerber upload and the quote are here. An order will only ever be placed by your own click with a confirmation.', 'taxapijlcpcb') . '</p>';
+    }
+
+    /** B27: the numbers the boards will carry, so they can be written to the pieces at the test (lot «Seriennummer»). */
+    private static function serialPreview(?SerialQr $serial, int $quantity): string
+    {
+        $serials = $serial?->serials($quantity) ?? [];
+
+        if ($serials === []) {
+            return '';
+        }
+
+        $shown = count($serials) > 3 ? [reset($serials), '…', end($serials)] : $serials;
+
+        /* translators: %s: the serial numbers, e.g. «A-001 … A-005» */
+        return '<p class="description">' . esc_html(sprintf(__('Serial numbers: %s', 'taxapijlcpcb'), implode(' ', $shown))) . '</p>';
     }
 
     /** D-1373, G16, D-1665: the page kind «Satz» — head «Reorder at JLCPCB – board», the way back first in the bar. */

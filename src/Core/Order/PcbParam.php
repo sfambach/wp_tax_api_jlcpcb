@@ -35,9 +35,9 @@ final class PcbParam
     /**
      * @return array{param: array<string, mixed>, missing: list<string>}
      */
-    public static function from(BoardSpecs $specs, ?float $widthMm, ?float $lengthMm, int $quantity, bool $serialQr = false): array
+    public static function from(BoardSpecs $specs, ?float $widthMm, ?float $lengthMm, int $quantity, ?SerialQr $serial = null): array
     {
-        $missing   = [];
+        $missing   = $serial === null ? [] : $serial->problems();
         $thickness = self::number($specs->thicknessMm);
         $colour    = self::colour($specs->solderMaskColour);
         $finish    = self::finish($specs->surfaceFinish);
@@ -80,13 +80,13 @@ final class PcbParam
             'isAddCustomerCode'         => 'nocode',
             'plateType'                 => 1,
             'autoConfirmProductionFile' => false,
-            // Q5 (Stefan 23.12.): a serial number only where JLCPCB prints it — «Add Serial number QR code» is markOnPcb 4.
-            'markOnPcb'                 => $serialQr ? 4 : 1,
+            // Q5 (Stefan 23.12.): a serial number only where JLCPCB prints it — «Add Serial number QR code» is markOnPcb 4 (B27).
+            'markOnPcb'                 => $serial !== null ? 4 : 1,
             'viaCovering'               => 1,
             'needTechnics'              => 0,
             'edgeRounding'              => false,
             'serviceConfigVos'          => [],
-        ] + ($finish === 2 ? ['goldThickness' => 1] : []), 'missing' => $missing];
+        ] + ($finish === 2 ? ['goldThickness' => 1] : []) + ($serial !== null ? ['serialQrCodeConfigData' => $serial->param()] : []), 'missing' => $missing];
     }
 
     /** «1,6 mm», «1.6», «2 oz» → the number; null when there is none. */
