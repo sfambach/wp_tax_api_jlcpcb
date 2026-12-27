@@ -58,6 +58,7 @@ return [
         'Price'                                                                          => 'Preis',
         'Quantity'                                                                       => 'Menge',
         'Reading the details failed:'                                                    => 'Lesen der Details fehlgeschlagen:',
+        'This revision is not released yet. Release it in Development before it is ordered again.' => 'Diese Revision ist noch nicht freigegeben. Erst in der Entwicklung freigeben, dann nachbestellen.',
         'Reorder at JLCPCB'                                                              => 'Bei JLCPCB nachbestellen',
         'SecretKey'                                                                      => 'SecretKey',
         'Set in wp-config.php: App ID %1$s, AccessKey %2$s, SecretKey set. These take precedence over the fields.' => 'In wp-config.php gesetzt: App-ID %1$s, AccessKey %2$s, SecretKey gesetzt. Das hat Vorrang vor den Feldern.',
