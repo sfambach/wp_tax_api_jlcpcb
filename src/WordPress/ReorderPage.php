@@ -72,10 +72,22 @@ final class ReorderPage
         $actions[] = [
             'label' => __('Reorder at JLCPCB', 'taxapijlcpcb'),
             'url'   => self::url($revision),
-            'title' => __('Shows the board settings to type into the JLCPCB quote form', 'taxapijlcpcb'),
+            'title' => self::released($revision)
+                ? __('Shows the board settings to type into the JLCPCB quote form', 'taxapijlcpcb')
+                : __('This revision is not released yet. Release it in Development before it is ordered again.', 'taxapijlcpcb'),
         ];
 
         return $actions;
+    }
+
+    /** `taxmod_dev_released_revisions` ['revisions' => ids] → the released ones; null (no module «Entwicklung», or its switch off) means every one. */
+    public const RELEASED_FILTER = 'taxmod_dev_released_revisions';
+
+    public static function released(int $revision): bool
+    {
+        $answer = apply_filters(self::RELEASED_FILTER, null, ['revisions' => [$revision]]);
+
+        return ! is_array($answer) || in_array($revision, array_map('intval', $answer), true);
     }
 
     /** The page of a revision: inside the logistics frame where the stock module draws it, else on its own. */
@@ -124,6 +136,12 @@ final class ReorderPage
             $specs = self::specs($recordId);
         } catch (\RuntimeException $failure) {
             return self::framed($recordId, $back, '', '', '<div class="notice notice-error inline"><p>' . esc_html($failure->getMessage()) . '</p></div>');
+        }
+
+        // Stefan 26.12.2026: a revision is released before it is built or ordered — the module «Entwicklung» answers which are.
+        if (! self::released($recordId)) {
+            return self::framed($recordId, $back, $specs->name, '<div class="notice notice-warning inline"><p>'
+                . esc_html__('This revision is not released yet. Release it in Development before it is ordered again.', 'taxapijlcpcb') . '</p></div>', '');
         }
 
         $rows = [
