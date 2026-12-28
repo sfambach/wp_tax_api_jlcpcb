@@ -71,7 +71,16 @@ final class Plugin
         add_filter('taxmod_config_tabs', $plugin->registerTab(...));
         // ListPage::acting belongs to the modeller, which loads after this file (alphabetical order): hooked once every plugin is.
         add_action('plugins_loaded', static function () use ($plugin): void {
-            if (! self::modellerFits() || ! \Taxmod\WordPress\Plugin::handlesAdminActions()) {
+            if (! self::modellerFits()) {
+                return;
+            }
+
+            // Live 28.12. (LCSC «blind» 6 of 6, C25804 and C59744 without a row): the offers are asked on the purchasing page
+            // (admin.php) and by the background run (WP-Cron), never only through admin-post — so the filter stands outside the
+            // admin-post question.
+            add_filter('taxmod_supplier_offers', [self::class, 'offers'], 10, 2);
+
+            if (! \Taxmod\WordPress\Plugin::handlesAdminActions()) {
                 return;
             }
 
@@ -79,8 +88,6 @@ final class Plugin
             // plugins_loaded loaded the texts too early (admin-ajax, Slot 4 23.12.).
             add_action('admin_post_taxapijlcpcb_list', static fn () => ListPage::acting($plugin->handleList(...), self::settingsUrl())());
             add_action('admin_post_taxapijlcpcb_detail', static fn () => ListPage::acting($plugin->handleDetail(...), self::settingsUrl())());
-            // D-1027 E6: LCSC's offer for a C-number from JLC's parts data, beside those of the other suppliers.
-            add_filter('taxmod_supplier_offers', [self::class, 'offers'], 10, 2);
         });
 
         // The inbox of the modeller 0.1.35 or later; without it the module only tests and lists. Checked when the filter
