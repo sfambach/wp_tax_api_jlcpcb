@@ -30,6 +30,8 @@ final class ComponentOffersTest extends TestCase
         $offers = ComponentOffers::offers($data);
 
         self::assertSame(['LCSC', 'C25804', 'UNI-ROYAL(Uniroyal Elec)', '0603WAF1002T5E', 31000000, [[1, '0.0011'], [100, '0.0007']], 'USD'], [$offers[0]['merchant'], $offers[0]['number'], $offers[0]['maker'], $offers[0]['maker_number'], $offers[0]['stock'], $offers[0]['breaks'], $offers[0]['currency']]);
+        // Lager 28.12.: the price comes without VAT, the comparison puts it on.
+        self::assertTrue($offers[0]['net']);
         self::assertSame('https://www.lcsc.com/product-detail/C25804.html', $offers[0]['url']);
     }
 

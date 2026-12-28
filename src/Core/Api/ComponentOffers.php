@@ -70,6 +70,8 @@ final class ComponentOffers
                 'stock'        => (int) self::first($part, self::STOCK),
                 'breaks'       => $breaks,
                 'currency'     => $breaks === [] ? '' : 'USD',
+                // Lager 28.12. (cost price with tax): LCSC quotes in USD without VAT, the tax comes at the checkout.
+                'net'          => true,
                 'min'          => max(1, (int) (self::first($part, ['minPurchaseNum', 'minBuyNumber', 'minOrderQty']) ?: 1)),
                 'mult'         => 1,
                 'url'          => 'https://www.lcsc.com/product-detail/' . $code . '.html',
