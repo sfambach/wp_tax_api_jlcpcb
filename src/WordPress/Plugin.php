@@ -78,7 +78,7 @@ final class Plugin
             // Live 28.12. (LCSC «blind» 6 of 6, C25804 and C59744 without a row): the offers are asked on the purchasing page
             // (admin.php) and by the background run (WP-Cron), never only through admin-post — so the filter stands outside the
             // admin-post question.
-            add_filter('taxmod_supplier_offers', [self::class, 'offers'], 10, 2);
+            add_filter('taxmod_supplier_offers', [self::class, 'offers'], 10, 4);
 
             if (! \Taxmod\WordPress\Plugin::handlesAdminActions()) {
                 return;
@@ -114,15 +114,46 @@ final class Plugin
     }
 
     /**
+     * Stefan 30.12. «habe als Shop nur TME ausgewiesen, dann sollte er auch nur TME suchen», for every shop: Taxmod Stock names the shops it asks
+     * (fourth argument of `taxmod_supplier_offers`, the firms' names, e.g. «LCSC Germany»); none named asks every shop.
+     *
+     * @param list<mixed> $shops
+     */
+    public static function asked(array $shops, string $merchant): bool
+    {
+        // Prüftor 30.12.: the firms are named «Digi-Key Electronics», «Farnell (element14)», «TME Germany» — the firm's first
+        // words, without spaces and signs, are the shop's name («Mousertronic» is not «Mouser»).
+        $merchant = (string) preg_replace('/[^a-z0-9]/', '', mb_strtolower($merchant));
+
+        foreach ($shops as $shop) {
+            $joined = '';
+
+            foreach (preg_split('/[^a-z0-9]+/', mb_strtolower((string) $shop), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $word) {
+                $joined .= $word;
+
+                if ($merchant !== '' && $joined === $merchant) {
+                    return true;
+                }
+            }
+        }
+
+        return $shops === [];
+    }
+
+    /**
      * LCSC's offer for a C-number in the query (JLC and LCSC share the part codes), kept for an hour; without keys or a
      * C-number there is none, on a refusal the reason goes along under `errors`.
      *
      * @param array<string, mixed> $offers `list` of offers plus optional `errors` (merchant => text)
      * @return array<string, mixed>
      */
-    public static function offers(mixed $offers, string $query): array
+    public static function offers(mixed $offers, string $query, mixed $quantity = 1, mixed $shops = []): array
     {
         $offers      = is_array($offers) ? $offers : [];
+
+        if (! self::asked(is_array($shops) ? $shops : [], ComponentOffers::MERCHANT)) {
+            return $offers;
+        }
         $code        = ComponentOffers::code($query);
         $credentials = $code === null ? null : (new StoredCredentials())->credentials();
 
