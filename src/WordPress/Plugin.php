@@ -119,11 +119,11 @@ final class Plugin
      *
      * @param list<mixed> $shops
      */
-    public static function asked(array $shops, string $merchant): bool
+    public static function asked(array $shops, string ...$merchants): bool
     {
         // Prüftor 30.12.: the firms are named «Digi-Key Electronics», «Farnell (element14)», «TME Germany» — the firm's first
         // words, without spaces and signs, are the shop's name («Mousertronic» is not «Mouser»).
-        $merchant = (string) preg_replace('/[^a-z0-9]/', '', mb_strtolower($merchant));
+        $names = array_filter(array_map(static fn (string $m): string => (string) preg_replace('/[^a-z0-9]/', '', mb_strtolower($m)), $merchants));
 
         foreach ($shops as $shop) {
             $joined = '';
@@ -131,7 +131,7 @@ final class Plugin
             foreach (preg_split('/[^a-z0-9]+/', mb_strtolower((string) $shop), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $word) {
                 $joined .= $word;
 
-                if ($merchant !== '' && $joined === $merchant) {
+                if (in_array($joined, $names, true)) {
                     return true;
                 }
             }
@@ -139,6 +139,9 @@ final class Plugin
 
         return $shops === [];
     }
+
+    /** Earth r74 (30.12.): JLCPCB assembles from LCSC's stock — a demand naming «JLCPCB» asks the LCSC offers too. */
+    public const ASKED_AS = [ComponentOffers::MERCHANT, 'JLCPCB'];
 
     /**
      * LCSC's offer for a C-number in the query (JLC and LCSC share the part codes), kept for an hour; without keys or a
@@ -151,7 +154,7 @@ final class Plugin
     {
         $offers      = is_array($offers) ? $offers : [];
 
-        if (! self::asked(is_array($shops) ? $shops : [], ComponentOffers::MERCHANT)) {
+        if (! self::asked(is_array($shops) ? $shops : [], ...self::ASKED_AS)) {
             return $offers;
         }
         $code        = ComponentOffers::code($query);
