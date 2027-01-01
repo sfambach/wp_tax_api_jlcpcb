@@ -8,6 +8,7 @@ use Taxmod\WordPress\Admin\ListPage;
 use TaxApiJlcpcb\Core\Order\PcbParam;
 use TaxApiJlcpcb\Core\Order\SerialQr;
 use TaxApiJlcpcb\Core\Reorder\BoardSpecs;
+use TaxApiJlcpcb\Core\Reorder\QuoteWords;
 use TaxApiJlcpcb\Core\Reorder\RevisionFields;
 
 /**
@@ -28,6 +29,9 @@ final class ReorderPage
     {
         // Fertigung's revision page asks here; without the manufacturing module nobody asks.
         add_filter('taxmod_mf_revision_actions', [self::class, 'action'], 10, 2);
+        // Stefan 01.01.2027 (Karte «Gerber + Werte an der Position»): a bare board's line in a demand or an order shows the values
+        // in JLCPCB's words, each copied with one click, and opens the quote form.
+        add_filter('taxmod_board_order_line', [self::class, 'boardLine'], 20, 3);
         add_action('admin_menu', [self::class, 'register'], 20);
         // D-1085, e2e 12.12.: the page opens inside the logistics frame (Fertigung), as Platinenmaterial erzeugen does; no menu line.
         add_filter('taxmod_logistics_pages', [self::class, 'logisticsPage']);
@@ -41,6 +45,48 @@ final class ReorderPage
 
             return $roles;
         });
+    }
+
+    /** @var array<int, BoardSpecs> the revisions read in this request — a demand lists several boards */
+    private static array $specsOf = [];
+
+    /**
+     * `taxmod_board_order_line`: the revision's values as JLCPCB's form names them, each a copy button, then «JLCPCB» (the quote
+     * form) and the reorder page. Nothing for a record that is no board revision.
+     *
+     * @param mixed $parts list of escaped HTML pieces
+     * @return list<string>
+     */
+    public static function boardLine(mixed $parts, mixed $revision, mixed $quantity = 1): array
+    {
+        $parts = is_array($parts) ? array_values(array_map('strval', $parts)) : [];
+
+        if (! current_user_can(self::PURCHASE_RIGHT) || (int) $revision <= 0) {
+            return $parts;
+        }
+
+        try {
+            $specs = self::$specsOf[(int) $revision] ??= self::specs((int) $revision);
+        } catch (\RuntimeException) {
+            return $parts;
+        }
+
+        $labels = [
+            'layers' => __('Layers', 'taxapijlcpcb'), 'thickness' => __('PCB Thickness', 'taxapijlcpcb'), 'colour' => __('PCB Color', 'taxapijlcpcb'),
+            'surface' => __('Surface Finish', 'taxapijlcpcb'), 'outer' => __('Outer Copper Weight', 'taxapijlcpcb'), 'qty' => __('PCB Qty', 'taxapijlcpcb'),
+        ];
+        $words  = [];
+
+        foreach (QuoteWords::of($specs, (float) $quantity) as $word) {
+            $title   = $word['preset'] ? __('Not set at the revision: the usual choice', 'taxapijlcpcb') : __('Copy', 'taxapijlcpcb');
+            $words[] = esc_html($labels[$word['key']] ?? $word['key']) . ' <button type="button" class="button-link" data-taxmod-copy="' . esc_attr($word['value']) . '" title="' . esc_attr($title) . '"><code>'
+                . esc_html($word['value']) . '</code>' . ($word['preset'] ? '*' : '') . '</button>';
+        }
+
+        $words[] = '<a href="' . esc_url(self::QUOTE_URL) . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Open JLCPCB quote form', 'taxapijlcpcb') . '</a>';
+        $words[] = '<a href="' . esc_url(self::url((int) $revision)) . '" target="_blank" rel="noopener">' . esc_html__('Reorder page', 'taxapijlcpcb') . '</a>';
+
+        return [...$parts, 'JLCPCB: ' . implode(' · ', $words)];
     }
 
     /** The revision's fields by role (D-1394); null while the modeller has no role table or a role is not set here. */
@@ -148,7 +194,8 @@ final class ReorderPage
             __('Layers', 'taxapijlcpcb')            => $specs->layers === null ? null : (string) $specs->layers,
             __('PCB thickness (mm)', 'taxapijlcpcb') => $specs->thicknessMm,
             __('Solder mask colour', 'taxapijlcpcb') => $specs->solderMaskColour,
-            __('Surface finish', 'taxapijlcpcb')     => $specs->surfaceFinish,
+            // Stefan 01.01.2027: in the form's word («LeadFree HASL»); empty is lead-free, his usual choice.
+            __('Surface finish', 'taxapijlcpcb')     => (string) (array_column(QuoteWords::of($specs, 1), 'value', 'key')['surface'] ?? '') . ($specs->surfaceFinish === null ? ' *' : ''),
             __('Outer copper (oz)', 'taxapijlcpcb')  => $specs->outerCopperOz,
             __('Inner copper (oz)', 'taxapijlcpcb')  => $specs->innerCopperOz,
         ];
