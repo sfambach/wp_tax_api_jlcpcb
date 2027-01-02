@@ -4,6 +4,7 @@ namespace TaxApiJlcpcb\WordPress;
 
 use Taxmod\WordPress\Admin\Screen;
 use Taxmod\WordPress\Admin\Table;
+use Taxmod\WordPress\Admin\Link;
 use Taxmod\WordPress\Admin\ListPage;
 use TaxApiJlcpcb\Core\Order\PcbParam;
 use TaxApiJlcpcb\Core\Order\SerialQr;
@@ -79,12 +80,13 @@ final class ReorderPage
 
         foreach (QuoteWords::of($specs, (float) $quantity) as $word) {
             $title   = $word['preset'] ? __('Not set at the revision: the usual choice', 'taxapijlcpcb') : __('Copy', 'taxapijlcpcb');
-            $words[] = esc_html($labels[$word['key']] ?? $word['key']) . ' <button type="button" class="button-link" data-taxmod-copy="' . esc_attr($word['value']) . '" title="' . esc_attr($title) . '"><code>'
-                . esc_html($word['value']) . '</code>' . ($word['preset'] ? '*' : '') . '</button>';
+            // Design-Nachtcheck 02.01. (G22): the modeller's button, its word the value; the script copies `data-taxmod-copy`.
+            $words[] = esc_html($labels[$word['key']] ?? $word['key']) . ' ' . ListPage::button($word['value'] . ($word['preset'] ? ' *' : ''), attributes: ['type' => 'button', 'title' => $title, 'data-taxmod-copy' => $word['value']], icon: 'clipboard');
         }
 
-        $words[] = '<a href="' . esc_url(self::QUOTE_URL) . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Open JLCPCB quote form', 'taxapijlcpcb') . '</a>';
-        $words[] = '<a href="' . esc_url(self::url((int) $revision)) . '" target="_blank" rel="noopener">' . esc_html__('Reorder page', 'taxapijlcpcb') . '</a>';
+        // G26: the modeller's link decides the tab and carries ↗.
+        $words[] = Link::to(self::QUOTE_URL, __('Open JLCPCB quote form', 'taxapijlcpcb'));
+        $words[] = Link::to(self::url((int) $revision), __('Reorder page', 'taxapijlcpcb'));
 
         return [...$parts, 'JLCPCB: ' . implode(' · ', $words)];
     }
